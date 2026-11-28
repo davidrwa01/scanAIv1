@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>FX Vision AI — Mobile Forex Analyzer</title>
+    
+    <!-- PWA & Mobile Native App Meta Tags -->
+    <meta name="theme-color" content="#090d16">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FX Vision AI">
+    <link id="manifestLink" rel="manifest" href="">
+    <link id="appleTouchIcon" rel="apple-touch-icon" href="">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome for sleek trading icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#151e2e',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Native App Feel: Smooth scrolling, no pull-to-refresh bounce, safe-area padding */
+        html, body {
+            overscroll-behavior-y: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pt-safe {
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+        .pb-safe {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
+        }
+        .bottom-nav-safe {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <!-- Top App Bar (Native Status Bar Safe) -->
+    <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-xl sticky top-0 z-30 pt-safe">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/25">
+                    <i class="fa-solid fa-chart-candlestick text-white text-lg"></i>
+                </div>
+                <div>
+                    <div class="flex items-center">
+                        <span class="font-bold text-lg tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-white to-slate-300">FX Vision</span>
+                        <span class="ml-1.5 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-400 border border-indigo-500/30">APP</span>
+                    </div>
+                    <p id="standaloneStatus" class="text-[10px] text-slate-400 hidden sm:block">Mobile & Desktop Ready</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Sample Chart Button -->
+                <button id="demoBtn" class="text-xs sm:text-sm text-slate-300 hover:text-white bg-slate-800/90 hover:bg-slate-700/80 border border-slate-700 px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer active:scale-95">
+                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i>
+                    <span class="hidden xs:inline">Sample</span>
+                </button>
+
+                <!-- Install App Button (Triggers Native Prompt or iOS/Android Guide) -->
+                <button id="installAppBtn" class="text-xs sm:text-sm font-semibold text-white bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 px-3.5 py-2 rounded-xl shadow-lg shadow-indigo-600/25 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Install App</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main App View Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 pb-safe lg:pb-8">
+        
+        <!-- Custom Notification Banner -->
+        <div id="notificationBox" class="hidden mb-5 p-3.5 rounded-2xl border flex items-center justify-between transition-all shadow-lg">
+            <div class="flex items-center gap-3">
+                <i id="notificationIcon" class="fa-solid fa-circle-exclamation text-lg"></i>
+                <p id="notificationText" class="text-xs sm:text-sm font-medium"></p>
+            </div>
+            <button onclick="hideNotification()" class="text-slate-400 hover:text-white p-1.5">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- VIEW 1: SCANNER WORKSPACE (Default View) -->
+        <div id="scannerView" class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+            
+            <!-- Left Column: Chart Upload & Camera Capture -->
+            <div class="lg:col-span-7 flex flex-col gap-5">
+                
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-base sm:text-lg font-semibold text-white flex items-center gap-2">
+                            <i class="fa-regular fa-image text-indigo-400"></i>
+                            Chart Workspace
+                        </h2>
+                        <button id="resetBtn" class="hidden text-xs text-slate-400 hover:text-rose-400 transition-colors flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/60 hover:bg-slate-800 active:scale-95">
+                            <i class="fa-solid fa-trash-can"></i> Clear
+                        </button>
+                    </div>
+
+                    <!-- Mobile-Friendly Upload & Camera Capture Zone -->
+                    <div id="dropZone" class="relative border-2 border-dashed border-slate-700 hover:border-indigo-500/70 bg-slate-950/60 hover:bg-slate-900/80 rounded-2xl p-6 sm:p-10 text-center transition-all cursor-pointer group">
+                        <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp" class="hidden">
+                        <input type="file" id="cameraInput" accept="image/*" capture="environment" class="hidden">
+                        
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-3.5 rounded-2xl bg-slate-800/80 group-hover:bg-indigo-500/10 border border-slate-700 group-hover:border-indigo-500/30 flex items-center justify-center transition-all">
+                            <i class="fa-solid fa-cloud-arrow-up text-2xl text-slate-400 group-hover:text-indigo-400 transition-colors"></i>
+                        </div>
+                        
+                        <h3 class="text-base sm:text-lg font-semibold text-slate-200 mb-1">
+                            Upload or Snap Forex Chart
+                        </h3>
+                        <p class="text-xs sm:text-sm text-slate-400 mb-5 max-w-md mx-auto">
+                            Choose a screenshot from TradingView, MT4/MT5, or snap a photo of your screen.
+                        </p>
+                        
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <button type="button" id="browseGalleryBtn" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold shadow-lg shadow-indigo-600/25 transition-all active:scale-95">
+                                <i class="fa-solid fa-images"></i> Photo Library
+                            </button>
+                            <button type="button" id="takePhotoBtn" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-semibold transition-all active:scale-95">
+                                <i class="fa-solid fa-camera text-cyan-400"></i> Camera
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Image Preview Container -->
+                    <div id="previewContainer" class="hidden flex-col gap-4">
+                        <div class="relative rounded-xl overflow-hidden border border-slate-700/80 bg-slate-950 flex items-center justify-center max-h-[420px]">
+                            <img id="chartPreview" src="" alt="Uploaded Forex Chart" class="w-full h-auto max-h-[420px] object-contain">
+                        </div>
+
+                        <!-- Context Input & Analyze Action -->
+                        <div class="flex flex-col sm:flex-row gap-3 pt-1">
+                            <div class="relative flex-grow">
+                                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                                    <i class="fa-solid fa-sliders text-slate-500 text-sm"></i>
+                                </div>
+                                <input type="text" id="userNotes" placeholder="Pair & Timeframe (e.g., XAU/USD 1H)..." 
+                                    class="w-full pl-10 pr-4 py-3.5 bg-slate-950 border border-slate-700/80 focus:border-indigo-500 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none transition-colors">
+                            </div>
+                            <button id="analyzeBtn" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-cyan-600 hover:from-indigo-500 hover:to-cyan-500 text-white font-semibold text-sm shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer active:scale-95">
+                                <i class="fa-solid fa-microchip"></i>
+                                <span>Analyze Chart</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Educational Disclaimer Card -->
+                <div class="bg-amber-500/5 border border-amber-500/20 rounded-2xl p-4 flex items-start gap-3">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-400 mt-0.5 text-sm shrink-0"></i>
+                    <div class="text-xs text-slate-300 leading-relaxed">
+                        <strong class="text-amber-300 font-semibold">Educational Use Only:</strong> 
+                        AI-generated chart levels and trade ideas are for educational analysis only and do not constitute financial advice.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: AI Technical Analysis Results -->
+            <div id="resultsColumn" class="lg:col-span-5 flex flex-col gap-5">
+                
+                <!-- Empty State Placeholder -->
+                <div id="emptyAnalysisState" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-8 text-center shadow-xl flex flex-col items-center justify-center min-h-[340px]">
+                    <div class="w-14 h-14 rounded-2xl bg-slate-800/80 border border-slate-700/80 flex items-center justify-center mb-3.5 text-slate-500">
+                        <i class="fa-solid fa-chart-line text-2xl"></i>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-semibold text-slate-200 mb-1.5">Awaiting Chart Data</h3>
+                    <p class="text-xs sm:text-sm text-slate-400 max-w-xs leading-relaxed">
+                        Upload a Forex chart screenshot and tap <span class="text-indigo-400 font-medium">Analyze Chart</span> for instant AI technical structure & levels.
+                    </p>
+                </div>
+
+                <!-- Loading State Indicator -->
+                <div id="loadingState" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-8 text-center shadow-xl flex flex-col items-center justify-center min-h-[340px]">
+                    <div class="relative w-16 h-16 mb-5">
+                        <div class="absolute inset-0 rounded-full border-4 border-slate-800"></div>
+                        <div class="absolute inset-0 rounded-full border-4 border-indigo-500 border-t-transparent animate-spin"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <i class="fa-solid fa-brain text-indigo-400 text-lg animate-pulse"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-base sm:text-lg font-semibold text-white mb-1.5">Scanning Price Action...</h3>
+                    <p id="loadingStepText" class="text-xs sm:text-sm text-slate-400">Identifying market structure & trend direction</p>
+                </div>
+
+                <!-- Results Dashboard -->
+                <div id="resultsContainer" class="hidden flex-col gap-4">
+                    
+                    <!-- Top Header Card: Asset Info & Trade Bias Badge -->
+                    <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-800">
+                            <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span id="detectedPair" class="text-xl font-bold text-white tracking-tight">EUR/USD</span>
+                                    <span id="detectedTimeframe" class="text-xs font-mono font-medium px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700">4H</span>
+                                </div>
+                                <p id="trendSummary" class="text-xs sm:text-sm text-slate-400 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-compass text-indigo-400"></i>
+                                    <span>Trend: <strong id="trendDirection" class="text-slate-200">Uptrend</strong></span>
+                                </p>
+                            </div>
+
+                            <!-- Dynamic Trade Bias Pill -->
+                            <div id="biasBadge" class="px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm tracking-wide uppercase flex items-center gap-2 shadow-sm">
+                                <i id="biasIcon" class="fa-solid fa-arrow-trend-up"></i>
+                                <span id="biasText">BULLISH</span>
+                            </div>
+                        </div>
+
+                        <!-- Technical Executive Summary -->
+                        <div class="pt-4">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Technical Overview</span>
+                                <span id="confidenceBadge" class="text-xs font-mono text-indigo-400">Confidence: High</span>
+                            </div>
+                            <p id="analysisSummary" class="text-sm text-slate-300 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <!-- Suggested Trade Setup Card -->
+                    <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <div class="flex items-center justify-between mb-3.5">
+                            <h3 class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                                <i class="fa-solid fa-crosshairs text-indigo-400"></i>
+                                Trade Setup Zones
+                            </h3>
+                            <button id="copySetupBtn" class="text-xs text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-xl transition-colors flex items-center gap-1.5 cursor-pointer active:scale-95">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copy</span>
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3.5">
+                            <div class="bg-slate-950/90 border border-indigo-500/30 rounded-xl p-3">
+                                <div class="text-[11px] text-indigo-400 font-medium mb-0.5 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-500"></span> Entry Zone
+                                </div>
+                                <div id="entryZone" class="font-mono text-sm font-bold text-white break-words">1.0840</div>
+                            </div>
+
+                            <div class="bg-slate-950/90 border border-rose-500/30 rounded-xl p-3">
+                                <div class="text-[11px] text-rose-400 font-medium mb-0.5 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-rose-500"></span> Stop Loss
+                                </div>
+                                <div id="stopLoss" class="font-mono text-sm font-bold text-rose-300 break-words">1.0795</div>
+                            </div>
+
+                            <div class="bg-slate-950/90 border border-emerald-500/30 rounded-xl p-3">
+                                <div class="text-[11px] text-emerald-400 font-medium mb-0.5 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Take Profit
+                                </div>
+                                <div id="takeProfit" class="font-mono text-sm font-bold text-emerald-300 break-words">1.0950</div>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-3 text-xs text-slate-400 leading-relaxed">
+                            <strong class="text-slate-300">Setup Rationale:</strong> <span id="setupRationale"></span>
+                        </div>
+                    </div>
+
+                    <!-- Key Support & Resistance Levels -->
+                    <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <h3 class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300 mb-3.5 flex items-center gap-2">
+                            <i class="fa-solid fa-layer-group text-cyan-400"></i>
+                            Key Structural Levels
+                        </h3>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[11px] font-semibold text-rose-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                    <span>Resistance</span>
+                                    <i class="fa-solid fa-arrow-up-from-bracket text-[10px]"></i>
+                                </div>
+                                <ul id="resistanceList" class="space-y-1.5 font-mono text-xs text-slate-200"></ul>
+                            </div>
+
+                            <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                                <div class="text-[11px] font-semibold text-emerald-400 uppercase tracking-wider mb-2 flex items-center justify-between">
+                                    <span>Support</span>
+                                    <i class="fa-solid fa-arrow-down-to-bracket text-[10px]"></i>
+                                </div>
+                                <ul id="supportList" class="space-y-1.5 font-mono text-xs text-slate-200"></ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Patterns & Indicators -->
+                    <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-5 shadow-xl">
+                        <h3 class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-shapes text-purple-400"></i>
+                            Patterns & Indicators
+                        </h3>
+                        <div id="patternsContainer" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: SAVED SCAN HISTORY (Stored Offline on Device) -->
+        <div id="historyView" class="hidden flex-col gap-5 max-w-3xl mx-auto">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-bold text-white">Saved Chart Scans</h2>
+                    <p class="text-xs sm:text-sm text-slate-400">Stored locally on your device for quick offline reference</p>
+                </div>
+                <button id="clearHistoryBtn" class="text-xs text-rose-400 hover:text-rose-300 bg-rose-500/10 border border-rose-500/20 px-3 py-2 rounded-xl transition-all active:scale-95">
+                    <i class="fa-solid fa-trash mr-1"></i> Clear All
+                </button>
+            </div>
+
+            <div id="historyListContainer" class="flex flex-col gap-3">
+                <!-- Populated from localStorage -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Mobile Bottom Tab Navigation Bar (Native iOS / Android Feel) -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900/95 backdrop-blur-xl border-t border-slate-800/90 bottom-nav-safe">
+        <div class="grid grid-cols-3 h-16">
+            <button id="navScannerBtn" class="flex flex-col items-center justify-center gap-1 text-indigo-400 font-medium text-xs transition-colors active:scale-95">
+                <i class="fa-solid fa-chart-candlestick text-lg"></i>
+                <span>Analyzer</span>
+            </button>
+            <button id="navHistoryBtn" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-medium text-xs transition-colors relative active:scale-95">
+                <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                <span>History</span>
+                <span id="historyBadgeCount" class="hidden absolute top-2.5 right-1/3 w-4 h-4 rounded-full bg-indigo-600 text-[10px] text-white font-bold flex items-center justify-center">0</span>
+            </button>
+            <button id="navInstallBtn" class="flex flex-col items-center justify-center gap-1 text-slate-400 hover:text-slate-200 font-medium text-xs transition-colors active:scale-95">
+                <i class="fa-solid fa-mobile-screen-button text-lg"></i>
+                <span>Get App</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Install on Android & iOS Modal Guide -->
+    <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-t-3xl sm:rounded-3xl w-full max-w-md p-6 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-indigo-600 to-cyan-500 flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-chart-candlestick text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Install FX Vision AI</h3>
+                        <p class="text-xs text-slate-400">Add to your phone's Home Screen</p>
+                    </div>
+                </div>
+                <button id="closeInstallModal" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Native Android/Chrome One-Tap Install Section (Visible if browser fires beforeinstallprompt) -->
+            <div id="nativePromptSection" class="hidden mb-5 p-4 rounded-2xl bg-indigo-500/10 border border-indigo-500/30">
+                <p class="text-xs text-slate-200 mb-3">Your browser supports direct one-tap app installation:</p>
+                <button id="triggerNativeInstallBtn" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm shadow-lg transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-download"></i> Install App Now
+                </button>
+            </div>
+
+            <!-- Step-by-Step Instructions for iOS & Android -->
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300">
+                <!-- iOS Safari Instructions -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+                    <div class="font-semibold text-white mb-1.5 flex items-center gap-2">
+                        <i class="fa-brands fa-apple text-base text-slate-200"></i> iPhone & iPad (Safari)
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1 text-xs text-slate-400">
+                        <li>Open this page in <strong class="text-slate-200">Safari</strong>.</li>
+                        <li>Tap the <strong class="text-indigo-400">Share</strong> icon <i class="fa-solid fa-arrow-up-from-bracket text-indigo-400 mx-0.5"></i> at the bottom of the screen.</li>
+                        <li>Scroll down and tap <strong class="text-slate-200">"Add to Home Screen"</strong> <i class="fa-regular fa-square-plus text-slate-200 ml-0.5"></i>.</li>
+                    </ol>
+                </div>
+
+                <!-- Android Chrome Instructions -->
+                <div class="p-3.5 rounded-2xl bg-slate-950/90 border border-slate-800">
+                    <div class="font-semibold text-white mb-1.5 flex items-center gap-2">
+                        <i class="fa-brands fa-android text-base text-emerald-400"></i> Android (Chrome)
+                    </div>
+                    <ol class="list-decimal list-inside space-y-1 text-xs text-slate-400">
+                        <li>Open this page in <strong class="text-slate-200">Google Chrome</strong>.</li>
+                        <li>Tap the <strong class="text-slate-200">three-dot menu</strong> <i class="fa-solid fa-ellipsis-vertical mx-1"></i> in the top-right corner.</li>
+                        <li>Tap <strong class="text-emerald-400">"Install app"</strong> or <strong class="text-slate-200">"Add to Home screen"</strong>.</li>
+                    </ol>
+                </div>
+
+                <!-- Note for Preview Environments -->
+                <div class="p-3 rounded-xl bg-slate-800/50 text-[11px] text-slate-400 leading-relaxed">
+                    <i class="fa-solid fa-circle-info text-cyan-400 mr-1"></i>
+                    If you are viewing this inside an editor preview, export or host this single <code class="text-slate-200">index.html</code> file on any HTTPS link (e.g., Netlify, Vercel, GitHub Pages) to install it directly on your phone.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. PWA SETUP (Dynamic Icon, Manifest & SW)
+        // ==========================================
+        function initializeMobilePWA() {
+            try {
+                // Generate high-res PNG app icon via Canvas for iOS & Android Home Screen
+                const iconCanvas = document.createElement('canvas');
+                iconCanvas.width = 512;
+                iconCanvas.height = 512;
+                const ictx = iconCanvas.getContext('2d');
+
+                // Gradient background
+                const grad = ictx.createLinearGradient(0, 0, 512, 512);
+                grad.addColorStop(0, '#4f46e5');
+                grad.addColorStop(1, '#06b6d4');
+                ictx.fillStyle = grad;
+                ictx.fillRect(0, 0, 512, 512);
+
+                // Draw stylized candlestick icon
+                ictx.fillStyle = '#ffffff';
+                ictx.fillRect(145, 190, 36, 150);
+                ictx.fillRect(160, 145, 6, 235);
+
+                ictx.fillStyle = '#34d399';
+                ictx.fillRect(238, 130, 36, 170);
+                ictx.fillRect(253, 95, 6, 240);
+
+                ictx.fillStyle = '#ffffff';
+                ictx.fillRect(331, 165, 36, 140);
+                ictx.fillRect(346, 120, 6, 225);
+
+                const iconDataUrl = iconCanvas.toDataURL('image/png');
+                document.getElementById('appleTouchIcon').href = iconDataUrl;
+
+                // Create Web App Manifest dynamically
+                const manifest = {
+                    name: "FX Vision AI — Forex Chart Analyzer",
+                    short_name: "FX Vision",
+                    description: "AI-powered Forex candlestick chart technical analyzer for mobile and desktop.",
+                    start_url: window.location.href,
+                    display: "standalone",
+                    background_color: "#090d16",
+                    theme_color: "#090d16",
+                    orientation: "portrait-primary",
+                    icons: [
+                        { src: iconDataUrl, sizes: "192x192", type: "image/png", purpose: "any maskable" },
+                        { src: iconDataUrl, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                document.getElementById('manifestLink').href = URL.createObjectURL(manifestBlob);
+
+                // Register inline Service Worker if supported on HTTPS/localhost
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+                    const swCode = `
+                        const CACHE_NAME = 'fx-vision-v1';
+                        self.addEventListener('install', (e) => self.skipWaiting());
+                        self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+                        self.addEventListener('fetch', (e) => {
+                            if (e.request.method !== 'GET') return;
+                            e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(() => {});
+                }
+
+                // Detect if already running as an installed standalone mobile app
+                const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+                if (isStandalone) {
+                    document.getElementById('standaloneStatus').textContent = 'Running in App Mode';
+                    document.getElementById('installAppBtn').classList.add('hidden');
+                }
+            } catch (e) {
+                console.warn('PWA setup notice:', e);
+            }
+        }
+
+        // Capture native Android/Chrome install prompt
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            document.getElementById('nativePromptSection').classList.remove('hidden');
+        });
+
+        // ==========================================
+        // 2. APPLICATION STATE & DOM REFERENCES
+        // ==========================================
+        let currentImageBase64 = null;
+        let currentImageMimeType = 'image/png';
+        let lastAnalysisResult = null;
+        let loadingInterval = null;
+        const HISTORY_STORAGE_KEY = 'fx_vision_scan_history_v1';
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const cameraInput = document.getElementById('cameraInput');
+        const previewContainer = document.getElementById('previewContainer');
+        const chartPreview = document.getElementById('chartPreview');
+        const resetBtn = document.getElementById('resetBtn');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const userNotesInput = document.getElementById('userNotes');
+        const demoBtn = document.getElementById('demoBtn');
+        const copySetupBtn = document.getElementById('copySetupBtn');
+
+        const emptyAnalysisState = document.getElementById('emptyAnalysisState');
+        const loadingState = document.getElementById('loadingState');
+        const loadingStepText = document.getElementById('loadingStepText');
+        const resultsContainer = document.getElementById('resultsContainer');
+
+        // Modal & Navigation Elements
+        const installModal = document.getElementById('installModal');
+        const scannerView = document.getElementById('scannerView');
+        const historyView = document.getElementById('historyView');
+        const navScannerBtn = document.getElementById('navScannerBtn');
+        const navHistoryBtn = document.getElementById('navHistoryBtn');
+        const navInstallBtn = document.getElementById('navInstallBtn');
+
+        // ==========================================
+        // 3. INSTALL MODAL & MOBILE NAVIGATION LOGIC
+        // ==========================================
+        function openInstallModal() {
+            installModal.classList.remove('hidden');
+        }
+        function closeInstallModal() {
+            installModal.classList.add('hidden');
+        }
+
+        document.getElementById('installAppBtn').addEventListener('click', openInstallModal);
+        navInstallBtn.addEventListener('click', openInstallModal);
+        document.getElementById('closeInstallModal').addEventListener('click', closeInstallModal);
+        installModal.addEventListener('click', (e) => {
+            if (e.target === installModal) closeInstallModal();
+        });
+
+        document.getElementById('triggerNativeInstallBtn').addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const { outcome } = await deferredInstallPrompt.userChoice;
+            if (outcome === 'accepted') {
+                deferredInstallPrompt = null;
+                closeInstallModal();
+                showNotification('FX Vision AI installed on your device!', 'success');
+            }
+        });
+
+        // Switch between Analyzer & History tabs on mobile
+        function switchTab(tab) {
+            if (tab === 'scanner') {
+                scannerView.classList.remove('hidden');
+                historyView.classList.add('hidden');
+                historyView.classList.remove('flex');
+                navScannerBtn.classList.replace('text-slate-400', 'text-indigo-400');
+                navHistoryBtn.classList.replace('text-indigo-400', 'text-slate-400');
+            } else if (tab === 'history') {
+                scannerView.classList.add('hidden');
+                historyView.classList.remove('hidden');
+                historyView.classList.add('flex');
+                navHistoryBtn.classList.replace('text-slate-400', 'text-indigo-400');
+                navScannerBtn.classList.replace('text-indigo-400', 'text-slate-400');
+                renderHistoryList();
+            }
+        }
+
+        navScannerBtn.addEventListener('click', () => switchTab('scanner'));
+        navHistoryBtn.addEventListener('click', () => switchTab('history'));
+
+        // ==========================================
+        // 4. NOTIFICATIONS & FILE UPLOAD HANDLERS
+        // ==========================================
+        function showNotification(message, type = 'error') {
+            const box = document.getElementById('notificationBox');
+            const icon = document.getElementById('notificationIcon');
+            const text = document.getElementById('notificationText');
+
+            box.className = 'mb-5 p-3.5 rounded-2xl border flex items-center justify-between transition-all shadow-lg ';
+            if (type === 'error') {
+                box.classList.add('bg-rose-500/10', 'border-rose-500/30', 'text-rose-200');
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-lg';
+            } else {
+                box.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-200');
+                icon.className = 'fa-solid fa-circle-check text-emerald-400 text-lg';
+            }
+
+            text.textContent = message;
+            box.classList.remove('hidden');
+        }
+
+        function hideNotification() {
+            document.getElementById('notificationBox').classList.add('hidden');
+        }
+
+        // Gallery & Camera Button Listeners
+        document.getElementById('browseGalleryBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            fileInput.click();
+        });
+        document.getElementById('takePhotoBtn').addEventListener('click', (e) => {
+            e.stopPropagation();
+            cameraInput.click();
+        });
+        dropZone.addEventListener('click', () => fileInput.click());
+
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('border-indigo-500', 'bg-indigo-500/5');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-500/5');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('border-indigo-500', 'bg-indigo-500/5');
+            if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleFileSelection(e.dataTransfer.files[0]);
+            }
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files?.[0]) handleFileSelection(e.target.files[0]);
+        });
+        cameraInput.addEventListener('change', (e) => {
+            if (e.target.files?.[0]) handleFileSelection(e.target.files[0]);
+        });
+
+        window.addEventListener('paste', (e) => {
+            const items = (e.clipboardData || e.originalEvent.clipboardData).items;
+            for (let index in items) {
+                const item = items[index];
+                if (item.kind === 'file' && item.type.startsWith('image/')) {
+                    handleFileSelection(item.getAsFile());
+                    break;
+                }
+            }
+        });
+
+        // Compress & Process Mobile Photos (Prevents large phone camera photos from failing)
+        function handleFileSelection(file) {
+            hideNotification();
+            if (!file.type.startsWith('image/')) {
+                showNotification('Please select a valid image file (PNG, JPG, WEBP).', 'error');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const maxDim = 1400;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > maxDim || height > maxDim) {
+                        if (width > height) {
+                            height = Math.round((height * maxDim) / width);
+                            width = maxDim;
+                        } else {
+                            width = Math.round((width * maxDim) / height);
+                            height = maxDim;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                    chartPreview.src = compressedDataUrl;
+                    currentImageMimeType = 'image/jpeg';
+                    currentImageBase64 = compressedDataUrl.split(',')[1];
+
+                    dropZone.classList.add('hidden');
+                    previewContainer.classList.remove('hidden');
+                    previewContainer.classList.add('flex');
+                    resetBtn.classList.remove('hidden');
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        resetBtn.addEventListener('click', () => {
+            currentImageBase64 = null;
+            fileInput.value = '';
+            cameraInput.value = '';
+            userNotesInput.value = '';
+            chartPreview.src = '';
+            
+            previewContainer.classList.add('hidden');
+            previewContainer.classList.remove('flex');
+            dropZone.classList.remove('hidden');
+            resetBtn.classList.add('hidden');
+            
+            resultsContainer.classList.add('hidden');
+            resultsContainer.classList.remove('flex');
+            loadingState.classList.add('hidden');
+            emptyAnalysisState.classList.remove('hidden');
+            hideNotification();
+        });
+
+        // ==========================================
+        // 5. DEMO CHART & GEMINI AI VISION ENGINE
+        // ==========================================
+        demoBtn.addEventListener('click', () => {
+            switchTab('scanner');
+            hideNotification();
+            const canvas = document.createElement('canvas');
+            canvas.width = 900;
+            canvas.height = 500;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#1e293b';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < canvas.width; x += 75) {
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+            }
+            for (let y = 0; y < canvas.height; y += 50) {
+                ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+            }
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = 'bold 16px Inter, sans-serif';
+            ctx.fillText('GBP/USD • 4H • FXCM', 24, 32);
+
+            ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+            ctx.fillRect(40, 75, 760, 28);
+            ctx.strokeStyle = 'rgba(244, 63, 94, 0.5)';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath(); ctx.moveTo(40, 89); ctx.lineTo(800, 89); ctx.stroke();
+
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.12)';
+            ctx.fillRect(40, 365, 760, 30);
+            ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+            ctx.beginPath(); ctx.moveTo(40, 380); ctx.lineTo(800, 380); ctx.stroke();
+            ctx.setLineDash([]);
+
+            const candles = [
+                {o: 410, c: 390, h: 382, l: 420}, {o: 390, c: 365, h: 358, l: 395},
+                {o: 365, c: 375, h: 360, l: 385}, {o: 375, c: 340, h: 332, l: 380},
+                {o: 340, c: 310, h: 300, l: 345}, {o: 310, c: 325, h: 305, l: 335},
+                {o: 325, c: 280, h: 270, l: 330}, {o: 280, c: 245, h: 235, l: 288},
+                {o: 245, c: 260, h: 240, l: 270}, {o: 260, c: 215, h: 205, l: 265},
+                {o: 215, c: 185, h: 175, l: 222}, {o: 185, c: 195, h: 180, l: 205},
+                {o: 195, c: 150, h: 140, l: 200}, {o: 150, c: 115, h: 102, l: 155},
+                {o: 115, c: 95,  h: 85,  l: 125}, {o: 95,  c: 130, h: 90,  l: 140},
+                {o: 130, c: 165, h: 125, l: 175}, {o: 165, c: 210, h: 160, l: 220},
+                {o: 210, c: 245, h: 205, l: 255}, {o: 245, c: 230, h: 220, l: 260},
+                {o: 230, c: 195, h: 188, l: 238}, {o: 195, c: 170, h: 162, l: 202}
+            ];
+
+            candles.forEach((candle, i) => {
+                const x = 65 + i * 32;
+                const isBull = candle.c < candle.o;
+                ctx.strokeStyle = isBull ? '#10b981' : '#f43f5e';
+                ctx.fillStyle = isBull ? '#10b981' : '#f43f5e';
+                ctx.lineWidth = 2;
+
+                ctx.beginPath();
+                ctx.moveTo(x + 8, candle.h);
+                ctx.lineTo(x + 8, candle.l);
+                ctx.stroke();
+
+                const top = Math.min(candle.o, candle.c);
+                const height = Math.max(Math.abs(candle.c - candle.o), 4);
+                ctx.fillRect(x, top, 16, height);
+            });
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(810, 0, 90, canvas.height);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px JetBrains Mono, monospace';
+            const prices = ['1.2850', '1.2800', '1.2750', '1.2700', '1.2650', '1.2600', '1.2550', '1.2500', '1.2450'];
+            prices.forEach((p, idx) => {
+                ctx.fillText(p, 822, 45 + idx * 52);
+            });
+
+            const dataUrl = canvas.toDataURL('image/png');
+            chartPreview.src = dataUrl;
+            currentImageMimeType = 'image/png';
+            currentImageBase64 = dataUrl.split(',')[1];
+            userNotesInput.value = 'GBP/USD 4H Swing Setup';
+
+            dropZone.classList.add('hidden');
+            previewContainer.classList.remove('hidden');
+            previewContainer.classList.add('flex');
+            resetBtn.classList.remove('hidden');
+
+            analyzeChartWithGemini();
+        });
+
+        analyzeBtn.addEventListener('click', analyzeChartWithGemini);
+
+        async function fetchWithBackoff(url, options, maxRetries = 5) {
+            let delay = 1000;
+            for (let attempt = 0; attempt < maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return await response.json();
+                    if (response.status === 429 || response.status >= 500) {
+                        await new Promise(res => setTimeout(res, delay));
+                        delay *= 2;
+                        continue;
+                    }
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData.error?.message || `API Error (${response.status})`);
+                } catch (err) {
+                    if (attempt === maxRetries - 1) throw err;
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function analyzeChartWithGemini() {
+            if (!currentImageBase64) {
+                showNotification('Please upload or capture a Forex chart image first.', 'error');
+                return;
+            }
+
+            hideNotification();
+            setLoadingState(true);
+
+            // Smooth scroll to results on mobile screens
+            if (window.innerWidth < 1024) {
+                document.getElementById('resultsColumn').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            const userNotes = userNotesInput.value.trim();
+            const promptText = `Analyze this Forex candlestick chart image in detail as an institutional technical analyst. 
+${userNotes ? `Additional user context: "${userNotes}".` : ''}
+Examine the price action, trend structure, candlestick formations, visible indicators, and horizontal/dynamic support and resistance levels visible on the right price axis.
+Provide an objective, structured technical analysis including:
+1. Detected currency pair/asset and timeframe (infer from chart labels or user notes; use "Unknown Pair" / "N/A" if not visible).
+2. Overall trend direction (e.g., Strong Uptrend, Downtrend, Ranging/Consolidation).
+3. Trade bias ("Bullish", "Bearish", or "Neutral") and confidence level ("High", "Medium", or "Low").
+4. Key resistance levels and key support levels (use exact price numbers visible on the chart's Y-axis, or descriptive structural zones if numbers are cropped).
+5. Identified chart patterns or candlestick patterns.
+6. Educational trade setup zones: suggested Entry Zone, Stop Loss level, Take Profit target(s), and a concise technical rationale explaining the setup.`;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: promptText },
+                        { inlineData: { mimeType: currentImageMimeType, data: currentImageBase64 } }
+                    ]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            currencyPair: { type: "STRING" },
+                            timeframe: { type: "STRING" },
+                            trendDirection: { type: "STRING" },
+                            tradeBias: { type: "STRING", enum: ["Bullish", "Bearish", "Neutral"] },
+                            confidence: { type: "STRING" },
+                            technicalSummary: { type: "STRING" },
+                            resistanceLevels: { type: "ARRAY", items: { type: "STRING" } },
+                            supportLevels: { type: "ARRAY", items: { type: "STRING" } },
+                            patterns: { type: "ARRAY", items: { type: "STRING" } },
+                            entryZone: { type: "STRING" },
+                            stopLoss: { type: "STRING" },
+                            takeProfit: { type: "STRING" },
+                            setupRationale: { type: "STRING" }
+                        },
+                        required: [
+                            "currencyPair", "timeframe", "trendDirection", "tradeBias",
+                            "confidence", "technicalSummary", "resistanceLevels",
+                            "supportLevels", "patterns", "entryZone", "stopLoss",
+                            "takeProfit", "setupRationale"
+                        ]
+                    }
+                }
+            };
+
+            try {
+                const result = await fetchWithBackoff(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const rawJsonText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!rawJsonText) throw new Error('Unable to extract analysis from the AI response.');
+
+                const analysisData = JSON.parse(rawJsonText);
+                lastAnalysisResult = analysisData;
+                saveScanToLocalHistory(analysisData);
+                renderAnalysisResults(analysisData);
+            } catch (error) {
+                console.error('Chart Analysis Error:', error);
+                showNotification(`Analysis failed: ${error.message || 'Check your connection and try again.'}`, 'error');
+                setLoadingState(false, false);
+            }
+        }
+
+        function setLoadingState(isLoading, showResults = true) {
+            if (isLoading) {
+                analyzeBtn.disabled = true;
+                analyzeBtn.classList.add('opacity-60', 'cursor-not-allowed');
+                emptyAnalysisState.classList.add('hidden');
+                resultsContainer.classList.add('hidden');
+                resultsContainer.classList.remove('flex');
+                loadingState.classList.remove('hidden');
+
+                const steps = [
+                    "Identifying market structure & trend direction...",
+                    "Mapping key support & resistance zones...",
+                    "Scanning candlestick & harmonic formations...",
+                    "Calculating educational entry, SL & TP levels..."
+                ];
+                let stepIdx = 0;
+                loadingStepText.textContent = steps[0];
+                clearInterval(loadingInterval);
+                loadingInterval = setInterval(() => {
+                    stepIdx = (stepIdx + 1) % steps.length;
+                    loadingStepText.textContent = steps[stepIdx];
+                }, 1600);
+            } else {
+                clearInterval(loadingInterval);
+                analyzeBtn.disabled = false;
+                analyzeBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+                loadingState.classList.add('hidden');
+
+                if (showResults) {
+                    resultsContainer.classList.remove('hidden');
+                    resultsContainer.classList.add('flex');
+                } else {
+                    emptyAnalysisState.classList.remove('hidden');
+                }
+            }
+        }
+
+        function renderAnalysisResults(data) {
+            document.getElementById('detectedPair').textContent = data.currencyPair || 'Forex Chart';
+            document.getElementById('detectedTimeframe').textContent = data.timeframe || 'N/A';
+            document.getElementById('trendDirection').textContent = data.trendDirection || 'Consolidating';
+            document.getElementById('confidenceBadge').textContent = `Confidence: ${data.confidence || 'Medium'}`;
+            document.getElementById('analysisSummary').textContent = data.technicalSummary || '';
+
+            const biasBadge = document.getElementById('biasBadge');
+            const biasIcon = document.getElementById('biasIcon');
+            const biasText = document.getElementById('biasText');
+            const bias = (data.tradeBias || 'Neutral').toLowerCase();
+
+            biasBadge.className = 'px-3.5 py-2 rounded-xl border font-bold text-xs sm:text-sm tracking-wide uppercase flex items-center gap-2 shadow-sm ';
+            if (bias === 'bullish') {
+                biasBadge.classList.add('bg-emerald-500/15', 'border-emerald-500/40', 'text-emerald-400');
+                biasIcon.className = 'fa-solid fa-arrow-trend-up';
+                biasText.textContent = 'BULLISH';
+            } else if (bias === 'bearish') {
+                biasBadge.classList.add('bg-rose-500/15', 'border-rose-500/40', 'text-rose-400');
+                biasIcon.className = 'fa-solid fa-arrow-trend-down';
+                biasText.textContent = 'BEARISH';
+            } else {
+                biasBadge.classList.add('bg-amber-500/15', 'border-amber-500/40', 'text-amber-400');
+                biasIcon.className = 'fa-solid fa-arrows-left-right';
+                biasText.textContent = 'NEUTRAL';
+            }
+
+            document.getElementById('entryZone').textContent = data.entryZone || 'Wait for breakout';
+            document.getElementById('stopLoss').textContent = data.stopLoss || 'N/A';
+            document.getElementById('takeProfit').textContent = data.takeProfit || 'N/A';
+            document.getElementById('setupRationale').textContent = data.setupRationale || '';
+
+            const resistanceList = document.getElementById('resistanceList');
+            resistanceList.innerHTML = '';
+            (data.resistanceLevels?.length ? data.resistanceLevels : ['No clear resistance detected']).forEach(level => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800/80';
+                li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0"></span><span>${escapeHtml(level)}</span>`;
+                resistanceList.appendChild(li);
+            });
+
+            const supportList = document.getElementById('supportList');
+            supportList.innerHTML = '';
+            (data.supportLevels?.length ? data.supportLevels : ['No clear support detected']).forEach(level => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center gap-2 bg-slate-900/90 px-2.5 py-1.5 rounded-lg border border-slate-800/80';
+                li.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span><span>${escapeHtml(level)}</span>`;
+                supportList.appendChild(li);
+            });
+
+            const patternsContainer = document.getElementById('patternsContainer');
+            patternsContainer.innerHTML = '';
+            (data.patterns?.length ? data.patterns : ['Standard Price Action']).forEach(pattern => {
+                const badge = document.createElement('span');
+                badge.className = 'text-xs font-medium px-3 py-1.5 rounded-lg bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 flex items-center gap-1.5';
+                badge.innerHTML = `<i class="fa-solid fa-check text-[10px] text-indigo-400"></i> ${escapeHtml(pattern)}`;
+                patternsContainer.appendChild(badge);
+            });
+
+            setLoadingState(false, true);
+        }
+
+        // ==========================================
+        // 6. LOCAL OFFLINE SCAN HISTORY STORAGE
+        // ==========================================
+        function getSavedHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(HISTORY_STORAGE_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function updateHistoryBadge() {
+            const list = getSavedHistory();
+            const badge = document.getElementById('historyBadgeCount');
+            if (list.length > 0) {
+                badge.textContent = list.length > 9 ? '9+' : list.length;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        function saveScanToLocalHistory(data) {
+            try {
+                const list = getSavedHistory();
+                const entry = {
+                    id: Date.now(),
+                    timestamp: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+                    data: data
+                };
+                list.unshift(entry);
+                if (list.length > 20) list.pop(); // Keep latest 20 scans
+                localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(list));
+                updateHistoryBadge();
+            } catch (e) {
+                console.warn('Could not save history locally:', e);
+            }
+        }
+
+        function renderHistoryList() {
+            const container = document.getElementById('historyListContainer');
+            const list = getSavedHistory();
+            container.innerHTML = '';
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-8 text-center">
+                        <i class="fa-solid fa-folder-open text-2xl text-slate-600 mb-2"></i>
+                        <p class="text-sm text-slate-400">No saved chart scans yet. Analyze a chart to save it here automatically.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.forEach(item => {
+                const d = item.data;
+                const bias = (d.tradeBias || 'Neutral').toLowerCase();
+                const badgeColor = bias === 'bullish'
+                    ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                    : bias === 'bearish'
+                    ? 'text-rose-400 bg-rose-500/10 border-rose-500/30'
+                    : 'text-amber-400 bg-amber-500/10 border-amber-500/30';
+
+                const card = document.createElement('div');
+                card.className = 'bg-slate-900/95 border border-slate-800 hover:border-indigo-500/50 rounded-2xl p-4 flex items-center justify-between gap-3 cursor-pointer transition-all active:scale-[0.99]';
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="font-bold text-white text-sm sm:text-base">${escapeHtml(d.currencyPair)}</span>
+                            <span class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${escapeHtml(d.timeframe)}</span>
+                            <span class="text-[11px] text-slate-500">${escapeHtml(item.timestamp)}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 font-mono">Entry: ${escapeHtml(d.entryZone)} • TP: ${escapeHtml(d.takeProfit)}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg border text-xs font-bold uppercase shrink-0 ${badgeColor}">
+                        ${escapeHtml(d.tradeBias)}
+                    </span>
+                `;
+                card.addEventListener('click', () => {
+                    lastAnalysisResult = d;
+                    renderAnalysisResults(d);
+                    switchTab('scanner');
+                    document.getElementById('resultsColumn').scrollIntoView({ behavior: 'smooth' });
+                });
+                container.appendChild(card);
+            });
+        }
+
+        document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+            localStorage.removeItem(HISTORY_STORAGE_KEY);
+            updateHistoryBadge();
+            renderHistoryList();
+            showNotification('Scan history cleared from device.', 'success');
+        });
+
+        copySetupBtn.addEventListener('click', () => {
+            if (!lastAnalysisResult) return;
+            const summaryText = `FX Vision AI Analysis (${lastAnalysisResult.currencyPair} - ${lastAnalysisResult.timeframe})
+Bias: ${lastAnalysisResult.tradeBias.toUpperCase()} | Trend: ${lastAnalysisResult.trendDirection}
+Entry Zone: ${lastAnalysisResult.entryZone}
+Stop Loss: ${lastAnalysisResult.stopLoss}
+Take Profit: ${lastAnalysisResult.takeProfit}
+*For educational purposes only.`;
+
+            const tempTextarea = document.createElement('textarea');
+            tempTextarea.value = summaryText;
+            document.body.appendChild(tempTextarea);
+            tempTextarea.select();
+            try {
+                document.execCommand('copy');
+                const originalHtml = copySetupBtn.innerHTML;
+                copySetupBtn.innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i><span class="text-emerald-400">Copied!</span>';
+                setTimeout(() => { copySetupBtn.innerHTML = originalHtml; }, 2000);
+            } catch (err) {
+                showNotification('Failed to copy levels.', 'error');
+            }
+            document.body.removeChild(tempTextarea);
+        });
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str || '';
+            return div.innerHTML;
+        }
+
+        // Boot App
+        initializeMobilePWA();
+        updateHistoryBadge();
+    </script>
+</body>
+</html>
